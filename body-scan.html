@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Body Scan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..900&family=Roboto+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFFFFF;
+    --peach:#FAE8E0;
+    --apricot:#F0C8B0;
+    --old-rose:#D4A0AE;
+    --sage:#B8D4B8;
+    --pink:#E8C0C8;
+    --plum:#2C1A22;
+    --secondary:#9A8A8E;
+    --surface:#F7F2F4;
+    --zone-default:#F0EAED;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--bg);}
+  body{
+    font-family:"Google Sans Flex","Helvetica Neue",sans-serif;
+    color:var(--plum);
+    max-width:420px;
+    margin:0 auto;
+    padding:32px 24px 64px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:"Roboto Mono",monospace;}
+
+  h1{
+    font-family:"Google Sans Flex",sans-serif;
+    font-size:24px;
+    font-weight:300;
+    letter-spacing:.5px;
+    margin-bottom:8px;
+  }
+  .subtitle{
+    font-size:13px;
+    color:var(--secondary);
+    font-weight:300;
+    margin-bottom:36px;
+    max-width:300px;
+  }
+
+  /* ===== mode/timer selectors ===== */
+  .section-label{
+    font-family:"Roboto Mono",monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    color:var(--secondary);
+    margin-bottom:14px;
+  }
+  .selector{
+    display:flex;
+    gap:10px;
+    margin-bottom:32px;
+  }
+  .chip{
+    flex:1;
+    border:1px solid #EADFE3;
+    background:var(--bg);
+    border-radius:14px;
+    padding:14px 10px;
+    cursor:pointer;
+    text-align:center;
+    transition:all .25s ease;
+    color:var(--plum);
+  }
+  .chip .chip-title{font-size:14px;font-weight:400;}
+  .chip .chip-sub{
+    font-family:"Roboto Mono",monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--secondary);
+    margin-top:4px;
+  }
+  .chip.active{
+    border-color:var(--apricot);
+    background:var(--peach);
+  }
+  .chip.active .chip-sub{color:var(--plum);}
+
+  .timer-sel{display:flex;gap:10px;margin-bottom:32px;}
+  .timer-chip{
+    flex:1;
+    border:1px solid #EADFE3;
+    background:var(--bg);
+    border-radius:14px;
+    padding:16px 0;
+    cursor:pointer;
+    text-align:center;
+    transition:all .25s ease;
+    font-family:"Roboto Mono",monospace;
+  }
+  .timer-chip .num{font-size:20px;font-weight:400;}
+  .timer-chip .unit{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--secondary);}
+  .timer-chip.active{border-color:var(--apricot);background:var(--peach);}
+  .hidden{display:none !important;}
+
+  /* ===== figure ===== */
+  .figure-wrap{
+    display:flex;
+    justify-content:center;
+    margin:24px 0 8px;
+  }
+  svg.body{width:160px;height:auto;overflow:visible;}
+  .zone{
+    fill:var(--zone-default);
+    stroke:none;
+    cursor:pointer;
+    transition:fill .5s ease;
+  }
+  .outline{fill:none;stroke:#E0D4D9;stroke-width:1.2;}
+  .zone.tension-none{fill:var(--sage);}
+  .zone.tension-mild{fill:var(--pink);}
+  .zone.tension-intense{fill:var(--old-rose);}
+  .zone.illuminated{
+    animation:pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%{fill:var(--peach);}
+    50%{fill:var(--apricot);}
+    100%{fill:var(--peach);}
+  }
+
+  /* ===== panel / instruction ===== */
+  .panel{
+    background:var(--surface);
+    border-radius:18px;
+    padding:24px 22px;
+    margin-top:20px;
+    text-align:center;
+  }
+  .panel .zone-name{
+    font-family:"Roboto Mono",monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:2px;
+    color:var(--old-rose);
+    margin-bottom:12px;
+  }
+  .panel .instruction{
+    font-size:17px;
+    font-weight:300;
+    line-height:1.55;
+    margin-bottom:20px;
+  }
+  .tension-opts{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+  }
+  .t-opt{
+    flex:1;
+    border:1px solid #E2D6DB;
+    background:var(--bg);
+    border-radius:12px;
+    padding:11px 4px;
+    cursor:pointer;
+    font-family:"Roboto Mono",monospace;
+    font-size:11px;
+    text-transform:lowercase;
+    letter-spacing:.5px;
+    color:var(--plum);
+    transition:all .2s ease;
+  }
+  .t-opt[data-t="none"].sel{background:var(--sage);border-color:var(--sage);}
+  .t-opt[data-t="mild"].sel{background:var(--pink);border-color:var(--pink);}
+  .t-opt[data-t="intense"].sel{background:var(--old-rose);border-color:var(--old-rose);color:#fff;}
+
+  /* ===== controls ===== */
+  .controls{
+    display:flex;
+    gap:12px;
+    margin-top:28px;
+  }
+  .btn{
+    flex:1;
+    border:none;
+    border-radius:16px;
+    padding:16px;
+    font-family:"Google Sans Flex",sans-serif;
+    font-size:15px;
+    font-weight:400;
+    cursor:pointer;
+    transition:all .2s ease;
+  }
+  .btn-primary{background:var(--plum);color:#fff;}
+  .btn-primary:active{opacity:.85;}
+  .btn-ghost{background:var(--surface);color:var(--plum);}
+  .btn:disabled{opacity:.4;cursor:default;}
+
+  .progress-line{
+    font-family:"Roboto Mono",monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    color:var(--secondary);
+    text-align:center;
+    margin-top:18px;
+  }
+
+  /* ===== accordion cards ===== */
+  .cards{margin-top:48px;}
+  .card{
+    background:var(--surface);
+    border-radius:16px;
+    margin-bottom:14px;
+    overflow:hidden;
+    border-left:4px solid transparent;
+  }
+  .card.peach{border-left-color:var(--apricot);}
+  .card.sage{border-left-color:var(--sage);}
+  .card-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:18px 20px;
+    cursor:pointer;
+  }
+  .card-head .ct{font-size:15px;font-weight:400;}
+  .card-head .chev{
+    font-family:"Roboto Mono",monospace;
+    font-size:18px;
+    color:var(--secondary);
+    transition:transform .3s ease;
+  }
+  .card.open .chev{transform:rotate(45deg);}
+  .card-body{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .4s ease;
+  }
+  .card-body-inner{
+    padding:0 20px 20px;
+    font-size:14px;
+    font-weight:300;
+    line-height:1.65;
+    color:#4A3640;
+  }
+
+  /* ===== recap ===== */
+  .recap-summary{
+    font-size:16px;
+    font-weight:300;
+    line-height:1.6;
+    text-align:center;
+    margin:24px auto 18px;
+    max-width:320px;
+  }
+  .recap-duration{
+    font-family:"Roboto Mono",monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    color:var(--secondary);
+    text-align:center;
+    margin-bottom:28px;
+  }
+  .recap-closing{
+    background:var(--peach);
+    border-radius:18px;
+    padding:24px;
+    text-align:center;
+    font-size:17px;
+    font-weight:300;
+    line-height:1.5;
+    color:var(--plum);
+    margin-bottom:24px;
+  }
+  .legend{
+    display:flex;
+    justify-content:center;
+    gap:16px;
+    flex-wrap:wrap;
+    margin:8px 0 4px;
+  }
+  .legend span{
+    font-family:"Roboto Mono",monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--secondary);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+</style>
+</head>
+<body>
+
+<!-- ===== SETUP SCREEN ===== -->
+<div id="screen-setup">
+  <h1>Body Scan</h1>
+  <p class="subtitle">Un viaggio gentile attraverso il corpo, per ascoltare cosa ha da dirti oggi.</p>
+
+  <div class="section-label">Modalità</div>
+  <div class="selector" id="mode-sel">
+    <div class="chip active" data-mode="guidata">
+      <div class="chip-title">Guidata</div>
+      <div class="chip-sub">zona per zona</div>
+    </div>
+    <div class="chip" data-mode="libera">
+      <div class="chip-title">Libera</div>
+      <div class="chip-sub">al tuo ritmo</div>
+    </div>
+  </div>
+
+  <div id="timer-block">
+    <div class="section-label">Tempo per zona</div>
+    <div class="timer-sel" id="timer-sel">
+      <div class="timer-chip" data-sec="3"><div class="num">3</div><div class="unit">sec</div></div>
+      <div class="timer-chip active" data-sec="5"><div class="num">5</div><div class="unit">sec</div></div>
+      <div class="timer-chip" data-sec="7"><div class="num">7</div><div class="unit">sec</div></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="btn-inizia">Inizia</button>
+  </div>
+</div>
+
+<!-- ===== ACTIVE SCREEN ===== -->
+<div id="screen-active" class="hidden">
+  <h1 id="active-title">Respira</h1>
+  <p class="subtitle" id="active-sub">Porta l'attenzione al corpo. Senza giudizio.</p>
+
+  <div class="figure-wrap">
+    <div id="svg-active"></div>
+  </div>
+
+  <div class="panel hidden" id="panel">
+    <div class="zone-name mono" id="panel-zone">—</div>
+    <div class="instruction" id="panel-instruction">—</div>
+    <div class="tension-opts">
+      <div class="t-opt" data-t="none">nessuna</div>
+      <div class="t-opt" data-t="mild">lieve</div>
+      <div class="t-opt" data-t="intense">intensa</div>
+    </div>
+  </div>
+
+  <div class="progress-line" id="progress-line"></div>
+
+  <div class="controls">
+    <button class="btn btn-ghost" id="btn-pausa">Pausa</button>
+    <button class="btn btn-primary" id="btn-termina">Termina</button>
+  </div>
+</div>
+
+<!-- ===== RECAP SCREEN ===== -->
+<div id="screen-recap" class="hidden">
+  <h1>La tua mappa</h1>
+  <p class="subtitle">Ecco come si sente il tuo corpo oggi.</p>
+
+  <div class="figure-wrap">
+    <div id="svg-recap"></div>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:var(--sage)"></i>nessuna</span>
+    <span><i class="dot" style="background:var(--pink)"></i>lieve</span>
+    <span><i class="dot" style="background:var(--old-rose)"></i>intensa</span>
+  </div>
+
+  <div class="recap-summary" id="recap-summary">—</div>
+  <div class="recap-duration mono" id="recap-duration">—</div>
+
+  <div class="recap-closing">Hai ascoltato il tuo corpo.<br>Questo è già cura.</div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="btn-ricomincia">Ricomincia</button>
+  </div>
+</div>
+
+<!-- ===== INFO CARDS ===== -->
+<div class="cards">
+  <div class="card peach" id="card1">
+    <div class="card-head" data-card="card1">
+      <span class="ct">Quando praticarlo</span>
+      <span class="chev">+</span>
+    </div>
+    <div class="card-body">
+      <div class="card-body-inner">
+        Al risveglio, per capire come si è iniziata la giornata. Prima o dopo una situazione stressante. Quando senti un disagio fisico vago ma non riesci a localizzarlo. Come rituale serale, per staccare dal corpo-lavoro. Nei momenti di dissociazione o di "testa altrove", per tornare dentro di te.
+      </div>
+    </div>
+  </div>
+
+  <div class="card sage" id="card2">
+    <div class="card-head" data-card="card2">
+      <span class="ct">Cosa succede nel tuo corpo</span>
+      <span class="chev">+</span>
+    </div>
+    <div class="card-body">
+      <div class="card-body-inner">
+        La scansione somatica attiva la corteccia somatosensoriale e interrompe il loop cognitivo ruminativo, spostando l'attenzione dal pensiero alla sensazione. Riduce il tono muscolare involontario (ipertono cronico) che spesso non percepiamo consciamente. Stimola l'interocettività — la capacità di sentire l'interno del corpo — che è direttamente correlata alla regolazione emotiva e alla riduzione dell'ansia. Anche solo 3 minuti abbassano i marcatori di stress fisiologico misurabili.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ===== zone data =====
+  var ZONES = [
+    {id:"zone-testa",   label:"Testa / collo",  instr:"Ammorbidisci la mascella. Lascia cadere le spalle lontano dalle orecchie."},
+    {id:"zone-spalle",  label:"Spalle",         instr:"Nota se le stai stringendo verso l'alto. Permetti loro di scendere."},
+    {id:"zone-petto",   label:"Petto",          instr:"Porta l'attenzione al respiro. Senti il petto espandersi senza forzare."},
+    {id:"zone-braccia", label:"Braccia / mani", instr:"Apri le mani. Nota se stringevi qualcosa senza accorgertene."},
+    {id:"zone-addome",  label:"Addome",         instr:"Rilassa la pancia. Non trattenerla. Lasciala essere così come è, naturale."},
+    {id:"zone-schiena", label:"Schiena bassa",  instr:"Senti il contatto con la superficie sotto di te."},
+    {id:"zone-gambe",   label:"Gambe / piedi",  instr:"Senti il peso delle gambe. Lascia che la terra le sostenga."}
+  ];
+
+  // ===== SVG markup (shared) =====
+  function svgMarkup(prefix){
+    return ''+
+'<svg class="body" viewBox="0 0 160 340" xmlns="http://www.w3.org/2000/svg" aria-label="Silhouette del corpo">'+
+  '<g class="zones">'+
+    // head/neck
+    '<ellipse class="zone" id="'+prefix+'zone-testa" cx="80" cy="34" rx="20" ry="26"/>'+
+    '<rect class="zone" id="'+prefix+'zone-testa-neck" x="71" y="56" width="18" height="16" rx="6" data-link="'+prefix+'zone-testa"/>'+
+    // shoulders
+    '<path class="zone" id="'+prefix+'zone-spalle" d="M50 74 Q80 64 110 74 L116 92 Q80 80 44 92 Z"/>'+
+    // chest
+    '<path class="zone" id="'+prefix+'zone-petto" d="M52 94 Q80 86 108 94 L106 130 Q80 124 54 130 Z"/>'+
+    // arms (both)
+    '<path class="zone" id="'+prefix+'zone-braccia" d="M44 92 L34 96 27 150 Q25 178 33 200 L43 198 Q40 168 44 140 Z M116 92 L126 96 133 150 Q135 178 127 200 L117 198 Q120 168 116 140 Z"/>'+
+    // abdomen
+    '<path class="zone" id="'+prefix+'zone-addome" d="M54 132 Q80 126 106 132 L104 172 Q80 180 56 172 Z"/>'+
+    // lower back / lower torso
+    '<path class="zone" id="'+prefix+'zone-schiena" d="M56 174 Q80 182 104 174 L108 210 Q80 222 52 210 Z"/>'+
+    // legs/feet
+    '<path class="zone" id="'+prefix+'zone-gambe" d="M52 212 Q80 224 108 212 L104 270 100 320 Q96 330 86 330 L84 326 82 270 78 270 76 326 74 330 Q64 330 60 320 L56 270 Z"/>'+
+  '</g>'+
+  // decorative outline
+  '<g class="deco">'+
+    '<path class="outline" d="M60 58 Q60 50 56 48 M100 58 Q100 50 104 48"/>'+
+  '</g>'+
+'</svg>';
+  }
+
+  // ===== state =====
+  var state = {
+    mode:"guidata",
+    sec:5,
+    idx:0,
+    running:false,
+    paused:false,
+    timer:null,
+    startTime:0,
+    elapsedBeforePause:0,
+    tensions:{} // id -> 'none'|'mild'|'intense'
+  };
+
+  // ===== element refs =====
+  var $ = function(id){return document.getElementById(id);};
+  var screenSetup=$("screen-setup"), screenActive=$("screen-active"), screenRecap=$("screen-recap");
+  var svgActive=$("svg-active"), svgRecap=$("svg-recap");
+  var panel=$("panel"), panelZone=$("panel-zone"), panelInstr=$("panel-instruction");
+  var progressLine=$("progress-line"), activeTitle=$("active-title"), activeSub=$("active-sub");
+  var btnPausa=$("btn-pausa");
+
+  // ===== setup selectors =====
+  $("mode-sel").addEventListener("click", function(e){
+    var chip=e.target.closest(".chip"); if(!chip)return;
+    state.mode=chip.dataset.mode;
+    [].forEach.call(this.querySelectorAll(".chip"),function(c){c.classList.toggle("active",c===chip);});
+    $("timer-block").classList.toggle("hidden", state.mode!=="guidata");
+  });
+  $("timer-sel").addEventListener("click", function(e){
+    var chip=e.target.closest(".timer-chip"); if(!chip)return;
+    state.sec=parseInt(chip.dataset.sec,10);
+    [].forEach.call(this.querySelectorAll(".timer-chip"),function(c){c.classList.toggle("active",c===chip);});
+  });
+
+  // ===== accordion =====
+  [].forEach.call(document.querySelectorAll(".card-head"), function(h){
+    h.addEventListener("click", function(){
+      var card=$(h.dataset.card);
+      var body=card.querySelector(".card-body");
+      var open=card.classList.toggle("open");
+      body.style.maxHeight = open ? body.scrollHeight+"px" : "0";
+    });
+  });
+
+  // ===== helpers =====
+  function getZoneEl(prefix,id){return svgActive.querySelector("#"+prefix+id) || document.getElementById(prefix+id);}
+  function activeZoneNodes(){return svgActive.querySelectorAll(".zone");}
+
+  function clearIllumination(){
+    [].forEach.call(activeZoneNodes(),function(n){n.classList.remove("illuminated");});
+  }
+
+  function applyTensionClass(node,id){
+    node.classList.remove("tension-none","tension-mild","tension-intense");
+    var t=state.tensions[id];
+    if(t) node.classList.add("tension-"+t);
+  }
+
+  function resolveZoneId(node){
+    var raw=node.id||"";
+    var i=raw.indexOf("zone-");
+    if(i<0) return "";
+    var id=raw.slice(i);
+    if(id==="zone-testa-neck") id="zone-testa";
+    return id;
+  }
+
+  function zoneMeta(id){
+    for(var i=0;i<ZONES.length;i++) if(ZONES[i].id===id) return ZONES[i];
+    return null;
+  }
+
+  // ===== show panel for a zone =====
+  function showPanel(id){
+    var meta=zoneMeta(id); if(!meta)return;
+    panel.classList.remove("hidden");
+    panelZone.textContent=meta.label;
+    panelInstr.textContent=meta.instr;
+    panel.dataset.zone=id;
+    // reflect existing tension selection
+    [].forEach.call(panel.querySelectorAll(".t-opt"),function(o){
+      o.classList.toggle("sel", state.tensions[id]===o.dataset.t);
+    });
+  }
+
+  // illuminate one zone (and its neck part if head)
+  function illuminate(id){
+    clearIllumination();
+    [].forEach.call(activeZoneNodes(),function(n){
+      var nid=resolveZoneId(n);
+      if(nid===id && !state.tensions[id]) n.classList.add("illuminated");
+    });
+  }
+
+  // ===== tension selection =====
+  panel.addEventListener("click", function(e){
+    var opt=e.target.closest(".t-opt"); if(!opt)return;
+    var id=panel.dataset.zone; if(!id)return;
+    var t=opt.dataset.t;
+    state.tensions[id]=t;
+    [].forEach.call(panel.querySelectorAll(".t-opt"),function(o){o.classList.toggle("sel",o===opt);});
+    // color zone, stop pulsing
+    [].forEach.call(activeZoneNodes(),function(n){
+      if(resolveZoneId(n)===id){ n.classList.remove("illuminated"); applyTensionClass(n,id); }
+    });
+  });
+
+  // ===== free mode tapping =====
+  function bindFreeTaps(){
+    [].forEach.call(activeZoneNodes(),function(n){
+      n.addEventListener("click", function(){
+        if(state.mode!=="libera"||!state.running) return;
+        var id=resolveZoneId(n);
+        illuminate(id);
+        showPanel(id);
+      });
+    });
+  }
+
+  // ===== guided progression =====
+  function guidedStep(){
+    if(state.idx>=ZONES.length){ finish(); return; }
+    var z=ZONES[state.idx];
+    illuminate(z.id);
+    showPanel(z.id);
+    progressLine.textContent="Zona "+(state.idx+1)+" di "+ZONES.length;
+  }
+
+  function startGuidedTimer(){
+    clearTimeout(state.timer);
+    state.timer=setTimeout(function tick(){
+      state.idx++;
+      if(state.idx>=ZONES.length){ finish(); return; }
+      guidedStep();
+      state.timer=setTimeout(tick, state.sec*1000);
+    }, state.sec*1000);
+  }
+
+  // ===== flow =====
+  function startSession(){
+    state.idx=0; state.running=true; state.paused=false;
+    state.tensions={};
+    state.startTime=Date.now(); state.elapsedBeforePause=0;
+    svgActive.innerHTML=svgMarkup("a-");
+    bindFreeTaps();
+    screenSetup.classList.add("hidden");
+    screenRecap.classList.add("hidden");
+    screenActive.classList.remove("hidden");
+
+    if(state.mode==="guidata"){
+      activeTitle.textContent="Scansione guidata";
+      activeSub.textContent="Lascia che l'attenzione si muova da sola.";
+      btnPausa.classList.remove("hidden");
+      guidedStep();
+      startGuidedTimer();
+    } else {
+      activeTitle.textContent="Esplora";
+      activeSub.textContent="Tocca una zona del corpo per ascoltarla.";
+      btnPausa.classList.add("hidden");
+      panel.classList.add("hidden");
+      progressLine.textContent="Tocca le zone · "+ZONES.length+" in totale";
+    }
+  }
+
+  function pauseToggle(){
+    if(!state.running) return;
+    if(!state.paused){
+      state.paused=true;
+      clearTimeout(state.timer);
+      state.elapsedBeforePause += Date.now()-state.startTime;
+      btnPausa.textContent="Riprendi";
+      clearIllumination();
+    } else {
+      state.paused=false;
+      state.startTime=Date.now();
+      btnPausa.textContent="Pausa";
+      guidedStep();
+      startGuidedTimer();
+    }
+  }
+
+  function finish(){
+    clearTimeout(state.timer);
+    var totalMs = state.elapsedBeforePause + (state.paused?0:(Date.now()-state.startTime));
+    state.running=false; state.paused=false;
+    btnPausa.textContent="Pausa";
+    renderRecap(totalMs);
+  }
+
+  // ===== recap =====
+  function formatDuration(ms){
+    var s=Math.max(0,Math.round(ms/1000));
+    var m=Math.floor(s/60); var r=s%60;
+    if(m>0) return m+" min "+(r<10?"0":"")+r+" sec";
+    return r+" sec";
+  }
+
+  function summaryText(){
+    var t=state.tensions;
+    var vals=ZONES.map(function(z){return t[z.id];}).filter(Boolean);
+    if(vals.length===0) return "Non hai registrato sensazioni questa volta. Va bene così: a volte basta solo passare.";
+
+    var intense=function(id){return t[id]==="intense";};
+    var noneCount=vals.filter(function(v){return v==="none";}).length;
+
+    if(intense("zone-spalle")&&intense("zone-testa"))
+      return "Oggi la tensione si concentra nella parte alta del corpo. Spesso è dove portiamo il peso dei pensieri.";
+    if(intense("zone-addome")&&intense("zone-petto"))
+      return "Il centro del corpo porta tensione oggi. Respira in questo spazio con gentilezza.";
+    if(intense("zone-gambe"))
+      return "Le gambe portano il peso del movimento. Permettiti di fermarti davvero.";
+    if(noneCount>=vals.length*0.6)
+      return "Il tuo corpo è in uno stato di relativa quiete oggi.";
+    return "La tensione è distribuita. Il corpo ti sta raccontando qualcosa. Ascolta senza fretta.";
+  }
+
+  function renderRecap(totalMs){
+    svgRecap.innerHTML=svgMarkup("r-");
+    [].forEach.call(svgRecap.querySelectorAll(".zone"),function(n){
+      var id=resolveZoneId(n);
+      applyTensionClass(n,id);
+    });
+    $("recap-summary").textContent=summaryText();
+    $("recap-duration").textContent="Durata · "+formatDuration(totalMs);
+    screenActive.classList.add("hidden");
+    screenRecap.classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function reset(){
+    clearTimeout(state.timer);
+    state.running=false; state.paused=false; state.idx=0; state.tensions={};
+    btnPausa.textContent="Pausa";
+    screenRecap.classList.add("hidden");
+    screenActive.classList.add("hidden");
+    screenSetup.classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  // ===== bind controls =====
+  $("btn-inizia").addEventListener("click", startSession);
+  $("btn-pausa").addEventListener("click", pauseToggle);
+  $("btn-termina").addEventListener("click", finish);
+  $("btn-ricomincia").addEventListener("click", reset);
+
+})();
+</script>
+</body>
+</html>
