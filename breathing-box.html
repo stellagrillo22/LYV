@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Box Breathing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --white:       #FFFFFF;
+    --mist:        #C8E6F0;
+    --powder:      #A8D4E6;
+    --deep:        #4A8FA8;
+    --night:       #1A2E3A;
+    --cold-gray:   #7A9AA8;
+    --mist-light:  #E2F3F9;
+    --powder-dim:  #8BBFD6;
+  }
+
+  html, body {
+    background: var(--white);
+    color: var(--night);
+    font-family: 'Google Sans Flex', sans-serif;
+    min-height: 100vh;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 40px 0;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 44px 28px 12px;
+    text-align: center;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+    color: var(--night);
+    line-height: 1.2;
+  }
+  .header p {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--cold-gray);
+    letter-spacing: 0.1px;
+    font-family: 'Roboto Mono', monospace;
+  }
+
+  /* ── STEPPER ── */
+  .stepper-section {
+    padding: 20px 28px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.3s, max-height 0.4s;
+    overflow: hidden;
+    max-height: 200px;
+  }
+  .stepper-section.hidden {
+    opacity: 0;
+    max-height: 0;
+    padding: 0;
+  }
+  .stepper-label {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--cold-gray);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: 'Roboto Mono', monospace;
+  }
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .stepper-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid var(--powder);
+    background: transparent;
+    color: var(--night);
+    font-size: 20px;
+    font-weight: 300;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, border-color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    line-height: 1;
+    padding-bottom: 1px;
+  }
+  .stepper-btn:active { background: var(--mist); }
+  .stepper-btn:disabled { opacity: 0.3; cursor: default; }
+  .stepper-value {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--night);
+    min-width: 32px;
+    text-align: center;
+  }
+  .stepper-sub {
+    font-size: 12px;
+    color: var(--cold-gray);
+    font-weight: 300;
+  }
+
+  /* ── CIRCLE AREA ── */
+  .circle-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 28px 0;
+    gap: 0;
+  }
+
+  .circle-wrapper {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .circle-ring {
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    border: 1.5px solid var(--mist);
+    opacity: 0.7;
+    animation: ring-pulse 4s ease-in-out infinite;
+  }
+
+  @keyframes ring-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50%       { transform: scale(1.035); opacity: 1; }
+  }
+
+  .circle-main {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 44%, #FFFFFF 16%, #C8E6F0 58%, #A8D4E6 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center;
+    will-change: transform;
+    box-shadow: 0 4px 36px rgba(74,143,168,0.13);
+    transition: background 1s ease;
+  }
+
+  /* phase variants */
+  .circle-main.phase-hold-in {
+    background: radial-gradient(circle at 50% 44%, #FFFFFF 10%, #B8DCE9 52%, #8BBFD6 100%);
+  }
+  .circle-main.phase-exhale {
+    background: radial-gradient(circle at 50% 44%, #FFFFFF 22%, #D8EEF6 65%, #C8E6F0 100%);
+  }
+  .circle-main.phase-hold-out {
+    background: radial-gradient(circle at 50% 44%, #FFFFFF 26%, #E2F3F9 68%, #C8E6F0 100%);
+  }
+
+  .circle-count {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 52px;
+    font-weight: 300;
+    color: var(--night);
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+  .circle-phase-label {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--cold-gray);
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .phase-instruction {
+    margin-top: 16px;
+    font-size: 14px;
+    font-style: italic;
+    font-weight: 300;
+    color: var(--cold-gray);
+    text-align: center;
+    min-height: 20px;
+    transition: opacity 0.5s;
+    letter-spacing: 0.1px;
+  }
+
+  /* ── BOX INDICATOR ── */
+  .box-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-top: 22px;
+  }
+
+  .box-seg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .box-seg-bar {
+    height: 3px;
+    width: 52px;
+    border-radius: 2px;
+    background: var(--mist);
+    transition: background 0.35s, box-shadow 0.35s;
+  }
+  .box-seg-bar.active {
+    background: var(--deep);
+    box-shadow: 0 0 6px rgba(74,143,168,0.4);
+  }
+
+  .box-seg-label {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 9px;
+    font-weight: 400;
+    color: var(--mist);
+    letter-spacing: 0.5px;
+    text-transform: lowercase;
+    transition: color 0.35s;
+  }
+  .box-seg-label.active { color: var(--deep); }
+
+  .box-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--mist);
+    margin: 0 2px;
+    align-self: flex-start;
+    margin-top: 0;
+    flex-shrink: 0;
+    transition: background 0.35s;
+  }
+  /* vertically center the connector dot with the bars */
+  .box-connector {
+    display: flex;
+    align-items: flex-start;
+    padding-top: 0;
+  }
+  .box-connector .box-dot {
+    margin-top: 0px;
+    align-self: center;
+    /* position between bar and label: sit at bar level */
+    transform: translateY(-8px);
+  }
+
+  /* ── DOTS (cycle counter) ── */
+  .dots-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+    min-height: 10px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--powder);
+    background: transparent;
+    transition: background 0.4s;
+  }
+  .dot.filled {
+    background: var(--powder);
+    border-color: var(--powder);
+  }
+
+  /* ── CONTROLS ── */
+  .controls {
+    display: flex;
+    gap: 12px;
+    padding: 22px 28px 0;
+    justify-content: center;
+  }
+  .btn {
+    border: none;
+    border-radius: 40px;
+    cursor: pointer;
+    font-family: 'Google Sans Flex', sans-serif;
+    font-weight: 500;
+    font-size: 15px;
+    letter-spacing: 0.2px;
+    transition: background 0.2s, transform 0.1s, opacity 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+
+  .btn-primary {
+    background: var(--night);
+    color: var(--white);
+    padding: 14px 36px;
+    flex: 1;
+    max-width: 200px;
+  }
+  .btn-secondary {
+    background: var(--mist);
+    color: var(--night);
+    padding: 14px 20px;
+    min-width: 90px;
+  }
+  .btn-secondary.hidden { display: none; }
+
+  /* ── RECAP ── */
+  .recap-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 44px 28px 0;
+    text-align: center;
+    animation: fade-in 0.6s ease;
+  }
+  .recap-screen.visible { display: flex; }
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .recap-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #FFFFFF 20%, #C8E6F0 65%, #A8D4E6 100%);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    color: var(--deep);
+    font-family: 'Roboto Mono', monospace;
+    font-weight: 300;
+    letter-spacing: -1px;
+  }
+  .recap-title {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--night);
+    margin-bottom: 8px;
+  }
+  .recap-msg {
+    font-size: 14px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--cold-gray);
+    line-height: 1.65;
+    max-width: 300px;
+    margin-bottom: 26px;
+  }
+  .recap-stats {
+    display: flex;
+    gap: 36px;
+    margin-bottom: 30px;
+  }
+  .recap-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .recap-stat-val {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--night);
+  }
+  .recap-stat-label {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--cold-gray);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    font-family: 'Roboto Mono', monospace;
+  }
+  .btn-restart {
+    background: var(--night);
+    color: var(--white);
+    padding: 14px 40px;
+    border-radius: 40px;
+    font-family: 'Google Sans Flex', sans-serif;
+    font-weight: 500;
+    font-size: 15px;
+    border: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-restart:active { transform: scale(0.97); }
+
+  /* ── IDLE HINT ── */
+  .idle-hint {
+    text-align: center;
+    padding: 14px 28px 0;
+    font-size: 13px;
+    font-style: italic;
+    font-weight: 300;
+    color: var(--cold-gray);
+  }
+
+  /* ── CARDS ── */
+  .cards-section {
+    padding: 32px 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card {
+    border-radius: 12px;
+    background: var(--white);
+    overflow: hidden;
+    border-left: 3px solid var(--powder);
+    box-shadow: 0 1px 8px rgba(26,46,58,0.07);
+  }
+  .card:nth-child(2) { border-left-color: var(--deep); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--night);
+    letter-spacing: -0.1px;
+  }
+  .card-chevron {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s ease;
+    flex-shrink: 0;
+  }
+  .card-chevron svg {
+    width: 14px;
+    height: 14px;
+    stroke: var(--cold-gray);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .card.open .card-chevron { transform: rotate(180deg); }
+
+  .card-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.38s cubic-bezier(0.4,0,0.2,1), padding 0.3s;
+    padding: 0 16px;
+  }
+  .card.open .card-body {
+    max-height: 320px;
+    padding: 0 16px 14px;
+  }
+
+  .card-text {
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--night);
+    line-height: 1.65;
+  }
+  .card-text strong { font-weight: 500; }
+
+  .card-tag {
+    display: inline-block;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 10px;
+    color: var(--cold-gray);
+    background: var(--mist-light);
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-right: 5px;
+    margin-bottom: 4px;
+    margin-top: 8px;
+    letter-spacing: 0.3px;
+  }
+  .card:nth-child(2) .card-tag {
+    background: #DFF0F7;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>Box Breathing</h1>
+  <p>in · hold · out · hold</p>
+</div>
+
+<!-- STEPPER -->
+<div class="stepper-section" id="stepperSection">
+  <span class="stepper-label">ripetizioni</span>
+  <div class="stepper">
+    <button class="stepper-btn" id="btnMinus" aria-label="Diminuisci">−</button>
+    <span class="stepper-value" id="repsValue">4</span>
+    <button class="stepper-btn" id="btnPlus" aria-label="Aumenta">+</button>
+  </div>
+  <span class="stepper-sub">cicli completi</span>
+</div>
+
+<!-- IDLE HINT -->
+<p class="idle-hint" id="idleHint">sei pronta? torna al centro.</p>
+
+<!-- CIRCLE AREA -->
+<div class="circle-section" id="circleSection">
+  <div class="circle-wrapper">
+    <div class="circle-ring" id="circleRing"></div>
+    <div class="circle-main" id="circleMain">
+      <span class="circle-count" id="circleCount">·</span>
+      <span class="circle-phase-label" id="circleLabel">–</span>
+    </div>
+  </div>
+  <p class="phase-instruction" id="phaseInstruction">imposta i tuoi cicli e inizia quando vuoi</p>
+
+  <!-- BOX INDICATOR -->
+  <div class="box-indicator" id="boxIndicator">
+    <div class="box-seg" id="seg-0">
+      <div class="box-seg-bar" id="bar-0"></div>
+      <span class="box-seg-label" id="lbl-0">in</span>
+    </div>
+    <div class="box-connector">
+      <div class="box-dot" id="dot-c0"></div>
+    </div>
+    <div class="box-seg" id="seg-1">
+      <div class="box-seg-bar" id="bar-1"></div>
+      <span class="box-seg-label" id="lbl-1">hold</span>
+    </div>
+    <div class="box-connector">
+      <div class="box-dot" id="dot-c1"></div>
+    </div>
+    <div class="box-seg" id="seg-2">
+      <div class="box-seg-bar" id="bar-2"></div>
+      <span class="box-seg-label" id="lbl-2">out</span>
+    </div>
+    <div class="box-connector">
+      <div class="box-dot" id="dot-c2"></div>
+    </div>
+    <div class="box-seg" id="seg-3">
+      <div class="box-seg-bar" id="bar-3"></div>
+      <span class="box-seg-label" id="lbl-3">hold</span>
+    </div>
+  </div>
+
+  <!-- CYCLE DOTS -->
+  <div class="dots-row" id="dotsRow"></div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls" id="controls">
+  <button class="btn btn-primary" id="btnMain" onclick="handleMain()">Inizia</button>
+  <button class="btn btn-secondary hidden" id="btnStop" onclick="handleStop()">Termina</button>
+</div>
+
+<!-- RECAP SCREEN -->
+<div class="recap-screen" id="recapScreen">
+  <div class="recap-icon">4·4</div>
+  <div class="recap-title">Sessione completata</div>
+  <p class="recap-msg" id="recapMsg"></p>
+  <div class="recap-stats">
+    <div class="recap-stat">
+      <span class="recap-stat-val" id="recapCycles">0</span>
+      <span class="recap-stat-label">cicli</span>
+    </div>
+    <div class="recap-stat">
+      <span class="recap-stat-val" id="recapTime">0:00</span>
+      <span class="recap-stat-label">durata</span>
+    </div>
+  </div>
+  <button class="btn-restart" onclick="handleRestart()">Ricomincia</button>
+</div>
+
+<!-- CARDS -->
+<div class="cards-section">
+  <div class="card" id="card1">
+    <div class="card-header" onclick="toggleCard('card1')">
+      <span class="card-title">Quando praticarlo</span>
+      <span class="card-chevron">
+        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </span>
+    </div>
+    <div class="card-body">
+      <p class="card-text">
+        Il box breathing è la tua ancora nei momenti di massima pressione.
+        Usalo <strong>prima di una riunione o presentazione importante</strong> per entrare
+        lucida e presente, nei momenti di <strong>sovraccarico mentale</strong> quando la
+        mente non si ferma, <strong>dopo una notizia destabilizzante</strong> per ritrovare
+        terreno solido, o <strong>prima di prendere una decisione importante</strong> per
+        scegliere da un posto di chiarezza. È la tecnica usata dai
+        <strong>Navy SEALs e dagli atleti d'élite</strong> per ritrovare lucidità sotto stress acuto.
+      </p>
+      <div style="margin-top:10px;">
+        <span class="card-tag">presentazioni</span>
+        <span class="card-tag">sovraccarico</span>
+        <span class="card-tag">decisioni</span>
+        <span class="card-tag">lucidità</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="card2">
+    <div class="card-header" onclick="toggleCard('card2')">
+      <span class="card-title">Cosa succede nel tuo corpo</span>
+      <span class="card-chevron">
+        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </span>
+    </div>
+    <div class="card-body">
+      <p class="card-text">
+        Le <strong>due fasi di ritenzione</strong> — a polmoni pieni e a polmoni vuoti —
+        creano una variazione controllata di pressione intratoracica che stimola
+        direttamente il <strong>nervo vago</strong>. Il ritmo <strong>4·4·4·4</strong> porta la
+        frequenza respiratoria a 3-4 atti al minuto, inducendo
+        <strong>coerenza cardiaca</strong> in meno di 2 minuti. Il risultato:
+        cortisolo abbassato, chiarezza mentale aumentata, reattività
+        dell'amigdala ridotta.
+      </p>
+      <div style="margin-top:10px;">
+        <span class="card-tag">nervo vago</span>
+        <span class="card-tag">coerenza cardiaca</span>
+        <span class="card-tag">cortisolo</span>
+        <span class="card-tag">amigdala</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── PHASES ─────────────────────────────────────────────────────────────────
+// index 0=inspira 1=hold-in 2=espira 3=hold-out
+const PHASES = [
+  {
+    name: 'inhale',   label: 'INSPIRA',   duration: 4,
+    instruction: 'inspira lentamente, riempi tutto…',
+    scaleTarget: 1.28, scaleStart: 0.82,
+    bodyClass: '',            segIndex: 0,
+  },
+  {
+    name: 'hold-in',  label: 'TRATTIENI', duration: 4,
+    instruction: 'trattieni con gentilezza, stai ferma…',
+    scaleTarget: 1.28, scaleStart: 1.28,
+    bodyClass: 'phase-hold-in',  segIndex: 1,
+  },
+  {
+    name: 'exhale',   label: 'ESPIRA',    duration: 4,
+    instruction: 'lascia uscire tutto, piano piano…',
+    scaleTarget: 0.82, scaleStart: 1.28,
+    bodyClass: 'phase-exhale',   segIndex: 2,
+  },
+  {
+    name: 'hold-out', label: 'TRATTIENI', duration: 4,
+    instruction: 'trattieni nel vuoto, sei al sicuro…',
+    scaleTarget: 0.82, scaleStart: 0.82,
+    bodyClass: 'phase-hold-out', segIndex: 3,
+  },
+];
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let totalReps       = 4;
+let state           = 'idle'; // idle | running | paused | recap
+let currentPhase    = 0;
+let currentSecond   = 0;
+let completedCycles = 0;
+let sessionStart    = null;
+let tickTimeout     = null;
+let rafId           = null;
+let currentScale    = 0.82;
+let scaleFrom       = 0.82;
+let targetScale     = 0.82;
+let animStart       = null;
+let animDuration    = 0;
+
+// ── DOM ────────────────────────────────────────────────────────────────────
+const circleMain     = document.getElementById('circleMain');
+const circleCount    = document.getElementById('circleCount');
+const circleLabel    = document.getElementById('circleLabel');
+const phaseInstr     = document.getElementById('phaseInstruction');
+const dotsRow        = document.getElementById('dotsRow');
+const btnMain        = document.getElementById('btnMain');
+const btnStop        = document.getElementById('btnStop');
+const stepperSection = document.getElementById('stepperSection');
+const repsValue      = document.getElementById('repsValue');
+const btnMinus       = document.getElementById('btnMinus');
+const btnPlus        = document.getElementById('btnPlus');
+const recapScreen    = document.getElementById('recapScreen');
+const recapMsg       = document.getElementById('recapMsg');
+const recapCycles    = document.getElementById('recapCycles');
+const recapTime      = document.getElementById('recapTime');
+const idleHint       = document.getElementById('idleHint');
+const circleSection  = document.getElementById('circleSection');
+
+// ── STEPPER ────────────────────────────────────────────────────────────────
+function updateStepper() {
+  repsValue.textContent = totalReps;
+  btnMinus.disabled = totalReps <= 2;
+  btnPlus.disabled  = totalReps >= 8;
+}
+btnMinus.addEventListener('click', () => { if (totalReps > 2) { totalReps--; updateStepper(); buildDots(); } });
+btnPlus.addEventListener('click',  () => { if (totalReps < 8) { totalReps++; updateStepper(); buildDots(); } });
+updateStepper();
+
+// ── CYCLE DOTS ─────────────────────────────────────────────────────────────
+function buildDots() {
+  dotsRow.innerHTML = '';
+  for (let i = 0; i < totalReps; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < completedCycles ? ' filled' : '');
+    dotsRow.appendChild(d);
+  }
+}
+function updateDots() {
+  dotsRow.querySelectorAll('.dot').forEach((d, i) => {
+    d.classList.toggle('filled', i < completedCycles);
+  });
+}
+buildDots();
+
+// ── BOX INDICATOR ──────────────────────────────────────────────────────────
+function setBoxActive(activeIdx) {
+  for (let i = 0; i < 4; i++) {
+    const bar = document.getElementById('bar-' + i);
+    const lbl = document.getElementById('lbl-' + i);
+    const on  = (i === activeIdx);
+    bar.classList.toggle('active', on);
+    lbl.classList.toggle('active', on);
+  }
+  // connector dots: light up the one leading into active segment
+  for (let i = 0; i < 3; i++) {
+    const cd = document.getElementById('dot-c' + i);
+    // connector i sits between seg i and seg i+1;
+    // illuminate when active segment is i+1
+    cd.style.background = (activeIdx === i + 1) ? 'var(--deep)' : 'var(--mist)';
+  }
+}
+function clearBox() {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('bar-' + i).classList.remove('active');
+    document.getElementById('lbl-' + i).classList.remove('active');
+  }
+  for (let i = 0; i < 3; i++) {
+    document.getElementById('dot-c' + i).style.background = 'var(--mist)';
+  }
+}
+
+// ── ANIMATION ──────────────────────────────────────────────────────────────
+function easeInOut(t) {
+  return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+}
+
+function startScaleAnim(from, to, durationMs) {
+  scaleFrom    = from;
+  targetScale  = to;
+  animDuration = durationMs;
+  animStart    = null;
+  if (rafId) cancelAnimationFrame(rafId);
+  if (from === to) { currentScale = to; circleMain.style.transform = `scale(${to})`; return; }
+  rafId = requestAnimationFrame(animStep);
+}
+
+function animStep(ts) {
+  if (!animStart) animStart = ts;
+  const elapsed  = ts - animStart;
+  const progress = Math.min(elapsed / animDuration, 1);
+  currentScale   = scaleFrom + (targetScale - scaleFrom) * easeInOut(progress);
+  circleMain.style.transform = `scale(${currentScale})`;
+  if (progress < 1 && state === 'running') {
+    rafId = requestAnimationFrame(animStep);
+  }
+}
+
+// ── PHASE LOGIC ────────────────────────────────────────────────────────────
+function applyPhaseStyle(idx) {
+  circleMain.classList.remove('phase-hold-in', 'phase-exhale', 'phase-hold-out');
+  if (PHASES[idx].bodyClass) circleMain.classList.add(PHASES[idx].bodyClass);
+}
+
+function startPhase(idx) {
+  currentPhase  = idx;
+  const phase   = PHASES[idx];
+  currentSecond = phase.duration;
+
+  applyPhaseStyle(idx);
+  circleLabel.textContent = phase.label;
+  phaseInstr.textContent  = phase.instruction;
+  setBoxActive(phase.segIndex);
+
+  startScaleAnim(currentScale, phase.scaleTarget, phase.duration * 1000);
+  tick();
+}
+
+function tick() {
+  if (state !== 'running') return;
+  circleCount.textContent = currentSecond;
+
+  if (currentSecond <= 0) {
+    const next = currentPhase + 1;
+    if (next < PHASES.length) {
+      startPhase(next);
+    } else {
+      completedCycles++;
+      updateDots();
+      if (completedCycles >= totalReps) {
+        endSession(true);
+        return;
+      }
+      startPhase(0);
+    }
+    return;
+  }
+
+  currentSecond--;
+  tickTimeout = setTimeout(tick, 1000);
+}
+
+// ── SESSION CONTROL ────────────────────────────────────────────────────────
+function handleMain() {
+  if      (state === 'idle')    startSession();
+  else if (state === 'running') pauseSession();
+  else if (state === 'paused')  resumeSession();
+}
+
+function startSession() {
+  state           = 'running';
+  completedCycles = 0;
+  sessionStart    = Date.now();
+
+  stepperSection.classList.add('hidden');
+  idleHint.style.display  = 'none';
+  btnMain.textContent     = 'Pausa';
+  btnStop.classList.remove('hidden');
+  buildDots();
+  startPhase(0);
+}
+
+function pauseSession() {
+  state = 'paused';
+  clearTimeout(tickTimeout);
+  if (rafId) cancelAnimationFrame(rafId);
+  btnMain.textContent    = 'Riprendi';
+  phaseInstr.textContent = 'in pausa — riprendi quando sei pronta';
+}
+
+function resumeSession() {
+  state = 'running';
+  btnMain.textContent    = 'Pausa';
+  phaseInstr.textContent = PHASES[currentPhase].instruction;
+
+  const remaining = currentSecond * 1000;
+  startScaleAnim(currentScale, PHASES[currentPhase].scaleTarget, remaining);
+  tick();
+}
+
+function handleStop() { endSession(false); }
+
+function endSession(completed) {
+  state = 'recap';
+  clearTimeout(tickTimeout);
+  if (rafId) cancelAnimationFrame(rafId);
+
+  const elapsed = Math.round((Date.now() - sessionStart) / 1000);
+  const mins    = Math.floor(elapsed / 60);
+  const secs    = elapsed % 60;
+
+  recapCycles.textContent = completedCycles;
+  recapTime.textContent   = `${mins}:${secs.toString().padStart(2, '0')}`;
+
+  const messages = [
+    "Hai trovato il tuo centro. Portati questa calma con te.",
+    "La mente si è fermata. Ora puoi scegliere da un posto di chiarezza.",
+    "Sei tornata a te stessa. Questo è il tuo punto zero.",
+    "Quattro secondi per lato, un quadrato di silenzio tutto tuo.",
+  ];
+  recapMsg.textContent = completed
+    ? messages[Math.floor(Math.random() * messages.length)]
+    : `Hai completato ${completedCycles} cicli su ${totalReps}. Anche fermarsi è un atto di saggezza.`;
+
+  circleSection.style.display  = 'none';
+  document.getElementById('controls').style.display = 'none';
+  recapScreen.classList.add('visible');
+}
+
+function handleRestart() {
+  state           = 'idle';
+  completedCycles = 0;
+  currentScale    = 0.82;
+  circleMain.style.transform = 'scale(1)';
+  circleMain.classList.remove('phase-hold-in', 'phase-exhale', 'phase-hold-out');
+
+  recapScreen.classList.remove('visible');
+  circleSection.style.display  = 'flex';
+  document.getElementById('controls').style.display = 'flex';
+
+  stepperSection.classList.remove('hidden');
+  idleHint.style.display  = '';
+  btnMain.textContent     = 'Inizia';
+  btnStop.classList.add('hidden');
+
+  circleCount.textContent = '·';
+  circleLabel.textContent = '–';
+  phaseInstr.textContent  = 'imposta i tuoi cicli e inizia quando vuoi';
+
+  clearBox();
+  buildDots();
+}
+
+// ── CARDS ──────────────────────────────────────────────────────────────────
+function toggleCard(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+// ── PREVENT DOUBLE-TAP ZOOM ───────────────────────────────────────────────
+document.addEventListener('touchend', function(e) {
+  e.preventDefault();
+  e.target.click();
+}, { passive: false });
+</script>
+</body>
+</html>
