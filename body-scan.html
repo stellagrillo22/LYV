@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Check-in Corpo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Roboto+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --white:      #FFFFFF;
+  --peach-light:#FAE8E0;
+  --apricot:    #F0C8B0;
+  --rose-old:   #D4A0AE;
+  --sage:       #B8D4B8;
+  --plum:       #2C1A22;
+  --gray-warm:  #9A8A8E;
+  --surface:    #F7F2F4;
+  --zone-idle:  #F0EAED;
+  --zone-active-a: #F5C9A8;
+  --zone-active-b: #FAE8E0;
+  --zone-none:  #B8D4B8;
+  --zone-mild:  #ECC8C8;
+  --zone-tense: #D4A0AE;
+}
+
+html, body {
+  background: var(--white);
+  color: var(--plum);
+  font-family: 'Google Sans Flex', sans-serif;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  -webkit-font-smoothing: antialiased;
+}
+body { display: flex; flex-direction: column; padding-bottom: 40px; overflow-x: hidden; }
+
+/* HEADER */
+.header { padding: 40px 28px 10px; text-align: center; }
+.header h1 { font-size: 24px; font-weight: 300; letter-spacing: -0.4px; color: var(--plum); line-height: 1.2; }
+.header p  { margin-top: 6px; font-size: 13px; font-weight: 300; color: var(--gray-warm); }
+
+/* MODE + TIMER SELECTOR */
+.setup-section { padding: 20px 28px 0; display: flex; flex-direction: column; gap: 14px; transition: max-height 0.4s, opacity 0.3s; overflow: hidden; max-height: 300px; }
+.setup-section.hidden { max-height: 0; opacity: 0; padding-top: 0; }
+
+.mode-row { display: flex; gap: 8px; }
+.mode-btn {
+  flex: 1; padding: 10px 8px; border-radius: 10px; border: 1.5px solid var(--apricot);
+  background: transparent; color: var(--plum); font-family: 'Google Sans Flex', sans-serif;
+  font-size: 13px; font-weight: 400; cursor: pointer; transition: background 0.2s, border-color 0.2s;
+  -webkit-tap-highlight-color: transparent; text-align: center;
+}
+.mode-btn.active { background: var(--peach-light); border-color: var(--rose-old); }
+
+.timer-row { display: flex; flex-direction: column; gap: 8px; }
+.timer-label { font-family: 'Roboto Mono', monospace; font-size: 11px; color: var(--gray-warm); letter-spacing: 1px; text-transform: uppercase; }
+.timer-options { display: flex; gap: 8px; }
+.timer-opt {
+  flex: 1; padding: 8px 4px; border-radius: 8px; border: 1.5px solid var(--apricot);
+  background: transparent; color: var(--plum); font-family: 'Roboto Mono', monospace;
+  font-size: 13px; cursor: pointer; transition: background 0.2s; text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.timer-opt.active { background: var(--peach-light); border-color: var(--rose-old); }
+.timer-row.hidden { display: none; }
+
+/* IDLE HINT */
+.idle-hint { text-align: center; padding: 12px 28px 0; font-size: 13px; font-style: italic; font-weight: 300; color: var(--gray-warm); }
+
+/* ── SVG BODY ── */
+.body-area { display: flex; flex-direction: column; align-items: center; padding: 20px 20px 0; gap: 0; }
+
+.svg-wrap { position: relative; width: 180px; }
+.svg-wrap svg { width: 100%; height: auto; display: block; }
+
+/* zone fills */
+.body-zone { transition: fill 0.45s ease; cursor: pointer; }
+.body-zone.idle    { fill: var(--zone-idle); }
+.body-zone.active  { fill: var(--zone-active-a); animation: zone-pulse 1.8s ease-in-out infinite; }
+.body-zone.tension-none   { fill: var(--zone-none); }
+.body-zone.tension-mild   { fill: var(--zone-mild); }
+.body-zone.tension-tense  { fill: var(--zone-tense); }
+
+@keyframes zone-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.65; }
+}
+
+/* ZONE PANEL */
+.zone-panel {
+  width: 100%; max-width: 340px; margin-top: 14px;
+  background: var(--surface); border-radius: 14px;
+  padding: 0; overflow: hidden;
+  max-height: 0; transition: max-height 0.35s cubic-bezier(0.4,0,0.2,1), padding 0.3s;
+}
+.zone-panel.open { max-height: 220px; padding: 16px; }
+
+.zone-name {
+  font-family: 'Roboto Mono', monospace; font-size: 11px; font-weight: 400;
+  color: var(--gray-warm); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px;
+}
+.zone-instruction {
+  font-size: 14px; font-weight: 300; font-style: italic; color: var(--plum);
+  line-height: 1.6; margin-bottom: 14px;
+}
+
+/* tension picker */
+.tension-row { display: flex; gap: 8px; }
+.tension-opt {
+  flex: 1; padding: 8px 4px; border-radius: 20px; border: 1.5px solid transparent;
+  font-family: 'Roboto Mono', monospace; font-size: 11px; font-weight: 400;
+  cursor: pointer; text-align: center; letter-spacing: 0.5px; transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent; background: var(--white); color: var(--plum);
+}
+.tension-opt[data-val="none"]  { border-color: var(--sage); }
+.tension-opt[data-val="mild"]  { border-color: var(--zone-mild); }
+.tension-opt[data-val="tense"] { border-color: var(--rose-old); }
+.tension-opt.selected[data-val="none"]  { background: var(--zone-none);  border-color: var(--sage); }
+.tension-opt.selected[data-val="mild"]  { background: var(--zone-mild);  border-color: var(--zone-mild); }
+.tension-opt.selected[data-val="tense"] { background: var(--zone-tense); border-color: var(--rose-old); color: var(--white); }
+
+/* guided timer bar */
+.timer-bar-wrap { width: 100%; max-width: 340px; margin-top: 14px; height: 3px; background: var(--surface); border-radius: 2px; overflow: hidden; }
+.timer-bar-fill  { height: 100%; background: var(--apricot); border-radius: 2px; width: 0%; transition: none; }
+
+/* progress label */
+.progress-label { margin-top: 10px; font-family: 'Roboto Mono', monospace; font-size: 11px; color: var(--gray-warm); letter-spacing: 0.5px; }
+
+/* CONTROLS */
+.controls { display: flex; gap: 12px; padding: 20px 28px 0; justify-content: center; }
+.btn { border: none; border-radius: 40px; cursor: pointer; font-family: 'Google Sans Flex', sans-serif; font-weight: 500; font-size: 15px; letter-spacing: 0.2px; transition: background 0.2s, transform 0.1s; -webkit-tap-highlight-color: transparent; }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.35; cursor: default; }
+.btn-primary   { background: var(--plum); color: var(--white); padding: 14px 36px; flex: 1; max-width: 200px; }
+.btn-secondary { background: var(--peach-light); color: var(--plum); padding: 14px 20px; min-width: 90px; }
+.btn-secondary.hidden { display: none; }
+
+/* ── RECAP ── */
+.recap-screen { display: none; flex-direction: column; align-items: center; padding: 40px 28px 0; text-align: center; animation: fade-in 0.6s ease; }
+.recap-screen.visible { display: flex; }
+@keyframes fade-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+.recap-svg-wrap { width: 120px; margin-bottom: 16px; }
+.recap-svg-wrap svg { width: 100%; height: auto; }
+
+.recap-title { font-size: 20px; font-weight: 400; color: var(--plum); margin-bottom: 8px; }
+.recap-insight { font-size: 14px; font-weight: 300; color: var(--plum); line-height: 1.65; max-width: 300px; margin-bottom: 6px; }
+.recap-msg { font-size: 13px; font-weight: 300; font-style: italic; color: var(--gray-warm); line-height: 1.6; max-width: 280px; margin-bottom: 8px; }
+.recap-time { font-family: 'Roboto Mono', monospace; font-size: 12px; color: var(--gray-warm); margin-bottom: 24px; }
+.btn-restart { background: var(--plum); color: var(--white); padding: 14px 40px; border-radius: 40px; font-family: 'Google Sans Flex', sans-serif; font-weight: 500; font-size: 15px; border: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.btn-restart:active { transform: scale(0.97); }
+
+/* ── CARDS ── */
+.cards-section { padding: 32px 20px 0; display: flex; flex-direction: column; gap: 12px; }
+.card { border-radius: 12px; background: var(--white); overflow: hidden; border-left: 3px solid var(--apricot); box-shadow: 0 1px 8px rgba(44,26,34,0.06); }
+.card:nth-child(2) { border-left-color: var(--sage); }
+.card-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+.card-title { font-size: 14px; font-weight: 500; color: var(--plum); }
+.card-chevron { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; transition: transform 0.3s; flex-shrink: 0; }
+.card-chevron svg { width: 14px; height: 14px; stroke: var(--gray-warm); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card.open .card-chevron { transform: rotate(180deg); }
+.card-body { max-height: 0; overflow: hidden; transition: max-height 0.38s cubic-bezier(0.4,0,0.2,1), padding 0.3s; padding: 0 16px; }
+.card.open .card-body { max-height: 340px; padding: 0 16px 14px; }
+.card-text { font-size: 13px; font-weight: 300; color: var(--plum); line-height: 1.65; }
+.card-text strong { font-weight: 500; }
+.card-tag { display: inline-block; font-family: 'Roboto Mono', monospace; font-size: 10px; color: var(--gray-warm); background: var(--peach-light); padding: 2px 7px; border-radius: 20px; margin-right: 5px; margin-bottom: 4px; margin-top: 8px; }
+.card:nth-child(2) .card-tag { background: #DFF0DF; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Check-in corpo</h1>
+  <p>scansione somatica · zona per zona</p>
+</div>
+
+<!-- SETUP -->
+<div class="setup-section" id="setupSection">
+  <div class="mode-row">
+    <button class="mode-btn active" id="modeGuided" onclick="setMode('guided')">Guidata</button>
+    <button class="mode-btn"        id="modeFree"   onclick="setMode('free')">Libera</button>
+  </div>
+  <div class="timer-row" id="timerRow">
+    <span class="timer-label">secondi per zona</span>
+    <div class="timer-options">
+      <button class="timer-opt" data-sec="3" onclick="setTimer(3)">3 sec</button>
+      <button class="timer-opt active" data-sec="5" onclick="setTimer(5)">5 sec</button>
+      <button class="timer-opt" data-sec="7" onclick="setTimer(7)">7 sec</button>
+    </div>
+  </div>
+</div>
+
+<p class="idle-hint" id="idleHint">porta l'attenzione dentro di te.</p>
+
+<!-- BODY SVG -->
+<div class="body-area">
+  <div class="svg-wrap" id="svgWrap">
+    <!-- Minimal female body silhouette, 7 interactive zones -->
+    <svg viewBox="0 0 120 320" xmlns="http://www.w3.org/2000/svg" id="bodySvg">
+      <!-- HEAD / NECK -->
+      <g id="zone-collo" class="body-zone idle" onclick="onZoneTap('collo')">
+        <!-- head -->
+        <ellipse cx="60" cy="22" rx="16" ry="19"/>
+        <!-- neck -->
+        <rect x="54" y="38" width="12" height="12" rx="4"/>
+      </g>
+      <!-- SHOULDERS -->
+      <g id="zone-spalle" class="body-zone idle" onclick="onZoneTap('spalle')">
+        <ellipse cx="29" cy="60" rx="14" ry="9"/>
+        <ellipse cx="91" cy="60" rx="14" ry="9"/>
+        <!-- trapezius bar -->
+        <rect x="43" y="53" width="34" height="14" rx="6"/>
+      </g>
+      <!-- CHEST -->
+      <g id="zone-petto" class="body-zone idle" onclick="onZoneTap('petto')">
+        <rect x="38" y="67" width="44" height="34" rx="10"/>
+      </g>
+      <!-- ARMS / HANDS -->
+      <g id="zone-braccia" class="body-zone idle" onclick="onZoneTap('braccia')">
+        <!-- left arm -->
+        <rect x="17" y="67" width="18" height="60" rx="9"/>
+        <!-- right arm -->
+        <rect x="85" y="67" width="18" height="60" rx="9"/>
+        <!-- left hand -->
+        <ellipse cx="26" cy="134" rx="9" ry="7"/>
+        <!-- right hand -->
+        <ellipse cx="94" cy="134" rx="9" ry="7"/>
+      </g>
+      <!-- ABDOMEN -->
+      <g id="zone-addome" class="body-zone idle" onclick="onZoneTap('addome')">
+        <rect x="38" y="101" width="44" height="36" rx="8"/>
+      </g>
+      <!-- LOWER BACK -->
+      <g id="zone-schiena" class="body-zone idle" onclick="onZoneTap('schiena')">
+        <rect x="38" y="137" width="44" height="28" rx="8"/>
+      </g>
+      <!-- LEGS / FEET -->
+      <g id="zone-gambe" class="body-zone idle" onclick="onZoneTap('gambe')">
+        <!-- left leg -->
+        <rect x="38" y="165" width="19" height="100" rx="9"/>
+        <!-- right leg -->
+        <rect x="63" y="165" width="19" height="100" rx="9"/>
+        <!-- left foot -->
+        <ellipse cx="47" cy="271" rx="11" ry="7"/>
+        <!-- right foot -->
+        <ellipse cx="73" cy="271" rx="11" ry="7"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- ZONE PANEL -->
+  <div class="zone-panel" id="zonePanel">
+    <div class="zone-name" id="zoneName"></div>
+    <div class="zone-instruction" id="zoneInstruction"></div>
+    <div class="tension-row">
+      <button class="tension-opt" data-val="none"  onclick="setTension('none')">nessuna</button>
+      <button class="tension-opt" data-val="mild"  onclick="setTension('mild')">lieve</button>
+      <button class="tension-opt" data-val="tense" onclick="setTension('tense')">intensa</button>
+    </div>
+  </div>
+
+  <!-- GUIDED TIMER BAR -->
+  <div class="timer-bar-wrap" id="timerBarWrap" style="display:none;">
+    <div class="timer-bar-fill" id="timerBarFill"></div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-label" id="progressLabel"></div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls" id="controls">
+  <button class="btn btn-primary"   id="btnMain" onclick="handleMain()">Inizia</button>
+  <button class="btn btn-secondary hidden" id="btnStop" onclick="handleStop()">Termina</button>
+</div>
+
+<!-- RECAP -->
+<div class="recap-screen" id="recapScreen">
+  <div class="recap-svg-wrap" id="recapSvgWrap"></div>
+  <div class="recap-title">Sessione completata</div>
+  <p class="recap-insight" id="recapInsight"></p>
+  <p class="recap-msg" id="recapMsg"></p>
+  <p class="recap-time" id="recapTime"></p>
+  <button class="btn-restart" onclick="handleRestart()">Ricomincia</button>
+</div>
+
+<!-- CARDS -->
+<div class="cards-section">
+  <div class="card" id="card1">
+    <div class="card-header" onclick="toggleCard('card1')">
+      <span class="card-title">Quando praticarlo</span>
+      <span class="card-chevron"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+    </div>
+    <div class="card-body">
+      <p class="card-text">
+        Al <strong>risveglio</strong> per capire come stai davvero prima che il giorno cominci,
+        <strong>prima o dopo</strong> una situazione stressante per fare da cornice all'emozione,
+        quando senti un <strong>disagio fisico vago</strong> ma non riesci a localizzarlo,
+        come <strong>rituale serale</strong> per staccare il corpo dal lavoro,
+        nei momenti di <strong>dissociazione</strong> o "testa altrove" per tornare dentro di te.
+      </p>
+      <div style="margin-top:10px;">
+        <span class="card-tag">risveglio</span>
+        <span class="card-tag">stress</span>
+        <span class="card-tag">rituale serale</span>
+        <span class="card-tag">presenza</span>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="card2">
+    <div class="card-header" onclick="toggleCard('card2')">
+      <span class="card-title">Cosa succede nel tuo corpo</span>
+      <span class="card-chevron"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+    </div>
+    <div class="card-body">
+      <p class="card-text">
+        La scansione somatica attiva la <strong>corteccia somatosensoriale</strong> e interrompe
+        il loop ruminativo spostando l'attenzione dal pensiero alla sensazione.
+        Riduce il <strong>tono muscolare involontario</strong> (ipertono cronico) che spesso
+        non percepiamo. Stimola l'<strong>interocettività</strong> — la capacità di sentire
+        l'interno del corpo — direttamente correlata alla regolazione emotiva e alla
+        riduzione dell'ansia. Bastano <strong>3 minuti</strong> per abbassare i marcatori di
+        stress fisiologico misurabili.
+      </p>
+      <div style="margin-top:10px;">
+        <span class="card-tag">corteccia somatica</span>
+        <span class="card-tag">ipertono</span>
+        <span class="card-tag">interocettività</span>
+        <span class="card-tag">ansia</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── ZONE DATA ──────────────────────────────────────────────────────────────
+const ZONES = [
+  { id: 'collo',   label: 'TESTA / COLLO',
+    instruction: 'Ammorbidisci la mascella. Lascia cadere le spalle lontano dalle orecchie. Nota se stringi i denti.' },
+  { id: 'spalle',  label: 'SPALLE',
+    instruction: 'Le stai stringendo verso l\'alto? Permettile di scendere, pesanti e larghe.' },
+  { id: 'petto',   label: 'PETTO',
+    instruction: 'Porta l\'attenzione al respiro. Senti il petto espandersi senza forzare.' },
+  { id: 'braccia', label: 'BRACCIA / MANI',
+    instruction: 'Apri le mani. Nota se stringevi qualcosa senza accorgertene.' },
+  { id: 'addome',  label: 'ADDOME',
+    instruction: 'Rilassa la pancia. Non trattenerla. Lasciala essere così com\'è, naturale.' },
+  { id: 'schiena', label: 'SCHIENA BASSA',
+    instruction: 'Senti il contatto con la superficie sotto di te. Lasciati sostenere.' },
+  { id: 'gambe',   label: 'GAMBE / PIEDI',
+    instruction: 'Senti il peso delle gambe. Lascia che la terra le sostenga. Arriva fino alle dita dei piedi.' },
+];
+
+const TENSION_CLASS = { none: 'tension-none', mild: 'tension-mild', tense: 'tension-tense' };
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let mode          = 'guided'; // 'guided' | 'free'
+let timerSec      = 5;
+let state         = 'idle';   // idle | running | paused | recap
+let currentZoneIdx = -1;
+let tensionMap    = {};       // id -> 'none'|'mild'|'tense'|null
+let sessionStart  = null;
+let guidedTimeout = null;
+let timerRafId    = null;
+let timerStart    = null;
+
+// DOM
+const setupSection  = document.getElementById('setupSection');
+const timerRow      = document.getElementById('timerRow');
+const idleHint      = document.getElementById('idleHint');
+const zonePanel     = document.getElementById('zonePanel');
+const zoneName      = document.getElementById('zoneName');
+const zoneInstruction = document.getElementById('zoneInstruction');
+const timerBarWrap  = document.getElementById('timerBarWrap');
+const timerBarFill  = document.getElementById('timerBarFill');
+const progressLabel = document.getElementById('progressLabel');
+const btnMain       = document.getElementById('btnMain');
+const btnStop       = document.getElementById('btnStop');
+const recapScreen   = document.getElementById('recapScreen');
+const recapSvgWrap  = document.getElementById('recapSvgWrap');
+const recapInsight  = document.getElementById('recapInsight');
+const recapMsg      = document.getElementById('recapMsg');
+const recapTime     = document.getElementById('recapTime');
+
+// ── MODE / TIMER ───────────────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeGuided').classList.toggle('active', m === 'guided');
+  document.getElementById('modeFree').classList.toggle('active', m === 'free');
+  timerRow.classList.toggle('hidden', m === 'free');
+}
+
+function setTimer(s) {
+  timerSec = s;
+  document.querySelectorAll('.timer-opt').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.sec) === s);
+  });
+}
+
+// ── ZONE HELPERS ───────────────────────────────────────────────────────────
+function getZoneEl(id) { return document.getElementById('zone-' + id); }
+
+function resetZoneClass(id) {
+  const el = getZoneEl(id);
+  el.className = 'body-zone';
+  const t = tensionMap[id];
+  if (t) el.classList.add(TENSION_CLASS[t]);
+  else   el.classList.add('idle');
+}
+
+function activateZone(idx) {
+  // deactivate previous
+  if (currentZoneIdx >= 0) resetZoneClass(ZONES[currentZoneIdx].id);
+  currentZoneIdx = idx;
+  const zone = ZONES[idx];
+  const el   = getZoneEl(zone.id);
+  el.className = 'body-zone active';
+
+  zoneName.textContent        = zone.label;
+  zoneInstruction.textContent = zone.instruction;
+  zonePanel.classList.add('open');
+  // restore tension buttons
+  document.querySelectorAll('.tension-opt').forEach(b => {
+    b.classList.toggle('selected', tensionMap[zone.id] === b.dataset.val);
+  });
+  progressLabel.textContent = `${idx + 1} / ${ZONES.length}`;
+}
+
+// ── TAP (free mode) ────────────────────────────────────────────────────────
+function onZoneTap(id) {
+  if (state === 'idle' || state === 'running' && mode === 'free') {
+    if (state === 'idle') return; // must start first
+    const idx = ZONES.findIndex(z => z.id === id);
+    if (idx >= 0) activateZone(idx);
+  }
+}
+
+// ── TENSION ────────────────────────────────────────────────────────────────
+function setTension(val) {
+  if (currentZoneIdx < 0) return;
+  const id = ZONES[currentZoneIdx].id;
+  tensionMap[id] = val;
+  document.querySelectorAll('.tension-opt').forEach(b => {
+    b.classList.toggle('selected', b.dataset.val === val);
+  });
+  // update zone color while keeping active pulse only if still active
+  const el = getZoneEl(id);
+  el.className = 'body-zone active'; // keep pulse; color via fill defined per state
+  // we want the fill to reflect tension even while active — use data attribute
+  el.setAttribute('data-tension', val);
+  // override fill inline for active+tension combo
+  const fills = { none: '#B8D4B8', mild: '#ECC8C8', tense: '#D4A0AE' };
+  el.style.fill = fills[val];
+}
+
+// ── GUIDED TIMER BAR ───────────────────────────────────────────────────────
+function startTimerBar(durationMs, onComplete) {
+  timerBarFill.style.transition = 'none';
+  timerBarFill.style.width = '0%';
+  timerStart = performance.now();
+  function frame(ts) {
+    const elapsed = ts - timerStart;
+    const pct = Math.min((elapsed / durationMs) * 100, 100);
+    timerBarFill.style.width = pct + '%';
+    if (pct < 100 && state === 'running') {
+      timerRafId = requestAnimationFrame(frame);
+    } else if (pct >= 100 && state === 'running') {
+      onComplete();
+    }
+  }
+  timerRafId = requestAnimationFrame(frame);
+}
+
+function pauseTimerBar() {
+  if (timerRafId) cancelAnimationFrame(timerRafId);
+}
+
+// ── GUIDED FLOW ────────────────────────────────────────────────────────────
+let guidedZoneIdx = 0;
+let pausedElapsed = 0;   // ms elapsed in current zone when paused
+
+function startGuidedZone(idx, resumeFrom) {
+  guidedZoneIdx = idx;
+  activateZone(idx);
+  const remaining = timerSec * 1000 - (resumeFrom || 0);
+  timerStart = performance.now() - (resumeFrom || 0);
+
+  startTimerBar(timerSec * 1000 - (resumeFrom || 0), () => {
+    guidedTimeout = setTimeout(() => advanceGuidedZone(), 0);
+  });
+}
+
+function advanceGuidedZone() {
+  pausedElapsed = 0;
+  const next = guidedZoneIdx + 1;
+  if (next >= ZONES.length) {
+    endSession(true);
+  } else {
+    startGuidedZone(next, 0);
+  }
+}
+
+// ── SESSION CONTROL ────────────────────────────────────────────────────────
+function handleMain() {
+  if      (state === 'idle')    startSession();
+  else if (state === 'running') pauseSession();
+  else if (state === 'paused')  resumeSession();
+}
+
+function startSession() {
+  state        = 'running';
+  sessionStart = Date.now();
+  tensionMap   = {};
+  ZONES.forEach(z => { getZoneEl(z.id).className = 'body-zone idle'; getZoneEl(z.id).style.fill = ''; });
+
+  setupSection.classList.add('hidden');
+  idleHint.style.display = 'none';
+  btnMain.textContent = 'Pausa';
+  btnStop.classList.remove('hidden');
+
+  if (mode === 'guided') {
+    timerBarWrap.style.display = 'block';
+    startGuidedZone(0, 0);
+  } else {
+    progressLabel.textContent = 'tocca una zona sulla figura';
+    // activate first zone
+    activateZone(0);
+  }
+}
+
+function pauseSession() {
+  state = 'paused';
+  btnMain.textContent = 'Riprendi';
+  clearTimeout(guidedTimeout);
+  pauseTimerBar();
+  if (mode === 'guided') {
+    // compute elapsed in current zone
+    pausedElapsed = Math.min(performance.now() - timerStart, timerSec * 1000);
+  }
+  zoneInstruction.textContent = 'in pausa — riprendi quando sei pronta';
+}
+
+function resumeSession() {
+  state = 'running';
+  btnMain.textContent = 'Pausa';
+  zoneInstruction.textContent = ZONES[currentZoneIdx].instruction;
+  if (mode === 'guided') {
+    startGuidedZone(guidedZoneIdx, pausedElapsed);
+  }
+}
+
+function handleStop() { endSession(false); }
+
+function endSession(completed) {
+  state = 'recap';
+  clearTimeout(guidedTimeout);
+  pauseTimerBar();
+  // finalize last active zone style
+  if (currentZoneIdx >= 0) resetZoneClass(ZONES[currentZoneIdx].id);
+
+  const elapsed = Math.round((Date.now() - sessionStart) / 1000);
+  const mins = Math.floor(elapsed / 60);
+  const secs = elapsed % 60;
+  recapTime.textContent = `durata · ${mins}:${secs.toString().padStart(2,'0')}`;
+
+  buildRecap(completed);
+
+  document.querySelector('.body-area').style.display  = 'none';
+  document.getElementById('controls').style.display   = 'none';
+  recapScreen.classList.add('visible');
+}
+
+// ── RECAP LOGIC ────────────────────────────────────────────────────────────
+function buildRecap(completed) {
+  // clone SVG for recap with tension colors
+  const origSvg = document.getElementById('bodySvg');
+  const clone   = origSvg.cloneNode(true);
+  clone.removeAttribute('id');
+  // apply tension fills on clone
+  ZONES.forEach(z => {
+    const el = clone.querySelector('#zone-' + z.id);
+    if (!el) return;
+    el.style.animation = 'none';
+    el.style.cursor    = 'default';
+    const t = tensionMap[z.id];
+    const fills = { none: '#B8D4B8', mild: '#ECC8C8', tense: '#D4A0AE' };
+    el.style.fill = t ? fills[t] : '#F0EAED';
+  });
+  recapSvgWrap.innerHTML = '';
+  recapSvgWrap.appendChild(clone);
+
+  // insight text
+  const tenseZones  = ZONES.filter(z => tensionMap[z.id] === 'tense').map(z => z.label.split('/')[0].trim().toLowerCase());
+  const mildZones   = ZONES.filter(z => tensionMap[z.id] === 'mild').map(z => z.label.split('/')[0].trim().toLowerCase());
+  const relaxedAll  = ZONES.every(z => !tensionMap[z.id] || tensionMap[z.id] === 'none');
+  const upperIds    = ['collo','spalle','petto'];
+  const lowerIds    = ['addome','schiena','gambe'];
+  const upperTense  = upperIds.filter(id => tensionMap[id] === 'tense').length;
+  const lowerTense  = lowerIds.filter(id => tensionMap[id] === 'tense').length;
+
+  let insight = '';
+  if (!completed) {
+    insight = `Hai esplorato ${Math.max(0, currentZoneIdx + 1)} zone su ${ZONES.length}. Ogni ascolto, anche parziale, conta.`;
+  } else if (relaxedAll) {
+    insight = 'Il corpo oggi è leggero. Portati questa leggerezza con consapevolezza.';
+  } else if (tenseZones.length === 0 && mildZones.length > 0) {
+    insight = `Qualche tensione lieve — nulla che non si possa sciogliere con gentilezza. Nota i segnali prima che si accumulino.`;
+  } else if (upperTense >= 2 && lowerTense < 2) {
+    insight = 'Oggi la tensione si concentra nella parte alta del corpo. Spesso è lì che portiamo il peso dei pensieri.';
+  } else if (lowerTense >= 2 && upperTense < 2) {
+    insight = 'La parte bassa del corpo trattiene. A volte è la stanchezza, a volte è qualcosa che non abbiamo ancora elaborato.';
+  } else if (tenseZones.length >= 4) {
+    insight = 'Il corpo ha molto da raccontare oggi. Non devi risolvere tutto ora — basta averlo ascoltato.';
+  } else if (tenseZones.length > 0) {
+    const listed = tenseZones.join(', ');
+    insight = `Tensione presente in: ${listed}. Ora che lo sai, puoi portarci cura.`;
+  } else {
+    insight = 'Hai mappato il tuo corpo con attenzione. Questo è già un gesto di cura verso te stessa.';
+  }
+  recapInsight.textContent = insight;
+
+  const msgs = [
+    'Hai ascoltato il tuo corpo. Questo è già cura.',
+    'Sentire è il primo passo per stare bene.',
+    'Il corpo sa. Tu hai scelto di ascoltarlo.',
+    'Essere presenti in se stesse è un atto coraggioso.',
+  ];
+  recapMsg.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+}
+
+// ── RESTART ────────────────────────────────────────────────────────────────
+function handleRestart() {
+  state          = 'idle';
+  currentZoneIdx = -1;
+  tensionMap     = {};
+  pausedElapsed  = 0;
+
+  ZONES.forEach(z => {
+    const el = getZoneEl(z.id);
+    el.className  = 'body-zone idle';
+    el.style.fill = '';
+  });
+
+  recapScreen.classList.remove('visible');
+  document.querySelector('.body-area').style.display  = 'flex';
+  document.getElementById('controls').style.display   = 'flex';
+
+  setupSection.classList.remove('hidden');
+  idleHint.style.display = '';
+  btnMain.textContent    = 'Inizia';
+  btnStop.classList.add('hidden');
+
+  zonePanel.classList.remove('open');
+  timerBarWrap.style.display = 'none';
+  timerBarFill.style.width   = '0%';
+  progressLabel.textContent  = '';
+}
+
+// ── CARDS ──────────────────────────────────────────────────────────────────
+function toggleCard(id) { document.getElementById(id).classList.toggle('open'); }
+
+// ── PREVENT DOUBLE-TAP ZOOM ───────────────────────────────────────────────
+document.addEventListener('touchend', function(e) {
+  e.preventDefault();
+  e.target.click && e.target.click();
+}, { passive: false });
+</script>
+</body>
+</html>
